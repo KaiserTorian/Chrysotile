@@ -1,10 +1,9 @@
 package at.kaisertorian.chrysotile.daos;
 
 import at.kaisertorian.chrysotile.DataBaseManager;
-import at.kaisertorian.chrysotile.programs.DiscordLogging;
-import at.kaisertorian.chrysotile.programs.LoggingChannel;
+import at.kaisertorian.chrysotile.commands.DiscordLogging;
+import at.kaisertorian.chrysotile.dto.LoggingEventDTO;
 
-import java.lang.reflect.Array;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.util.ArrayList;
@@ -18,62 +17,127 @@ public class LoggingChannelsDAO {
     }
 
 
-    public void createTable() {
-        dbm.connect(connection -> {
-            connection.prepareStatement("""
-            CREATE TABLE IF NOT EXISTS logging_channels(
-                guildId INTEGER,
-                channelId INTEGER,
-                loggingType TEXT
-            )""").execute();
+    public int createTable() {
+        return dbm.connect(connection -> {
+            return connection.prepareStatement("""
+                    CREATE TABLE IF NOT EXISTS logging_channels(
+                        guildId INTEGER NOT NULL ,
+                        channelId INTEGER NOT NULL ,
+                        loggingType TEXT NOT NULL ,
+                        PRIMARY KEY(guildId, channelId, loggingType) ON CONFLICT IGNORE
+                    )""").executeUpdate();
         });
     }
 
 
-    public void deleteTable() {
-        dbm.connect(connection -> {
-            connection.prepareStatement("""
-            DROP TABLE logging_channels""").execute();
+    public int deleteTable() {
+        return dbm.connect(connection -> {
+            return connection.prepareStatement("""
+                    DROP TABLE logging_channels""").executeUpdate();
         });
     }
 
 
-    public List<LoggingChannel> getAllLoggingChannels(int guildId) {
-        List<LoggingChannel> loggingChannels = new ArrayList<LoggingChannel>();
+    public List<LoggingEventDTO> getAllLoggingChannels(long guildId) {
+        List<LoggingEventDTO> loggingEventDTOs = new ArrayList<LoggingEventDTO>();
         dbm.connect(connection -> {
             PreparedStatement preparedStatement = connection.prepareStatement("""
-            SELECT * FROM logging_channels WHERE GuildId = ?""");
+                    SELECT * FROM logging_channels WHERE GuildId = ?""");
 
-            preparedStatement.setInt(1,guildId);
+            preparedStatement.setLong(1, guildId);
 
             ResultSet resultSet = preparedStatement.executeQuery();
 
-            while (resultSet.next()){
-//                int guildId = resultSet.getInt(1);
-                int channelId = resultSet.getInt(2);
+            while (resultSet.next()) {
+                long channelId = resultSet.getLong(2);
                 String loggingTypeString = resultSet.getString(3);
                 DiscordLogging.LoggingTypes loggingTypes = DiscordLogging.LoggingTypes.valueOf(loggingTypeString);
 
-                LoggingChannel loggingChannel = new LoggingChannel(guildId,channelId,loggingTypes);
-
+                loggingEventDTOs.add(new LoggingEventDTO(guildId, channelId, loggingTypes));
 
             }
+            return 0;
         });
 
-        return loggingChannels;
+        return loggingEventDTOs;
     }
 
-    public void addLoggingChannel(LoggingChannel lc){
+    public List<LoggingEventDTO> getLoggingEventsFromChannel(long guildId, long channel) {
+        List<LoggingEventDTO> loggingEventDTOs = new ArrayList<LoggingEventDTO>();
         dbm.connect(connection -> {
+            PreparedStatement preparedStatement = connection.prepareStatement("""
+                    SELECT * FROM logging_channels WHERE guildId = ? AND channelId = ?""");
+
+            preparedStatement.setLong(1, guildId);
+            preparedStatement.setLong(2, channel);
+
+            ResultSet resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+                long channelId = resultSet.getLong(2);
+                String loggingTypeString = resultSet.getString(3);
+                DiscordLogging.LoggingTypes loggingTypes = DiscordLogging.LoggingTypes.valueOf(loggingTypeString);
+
+                loggingEventDTOs.add(new LoggingEventDTO(guildId, channelId, loggingTypes));
+            }
+            return 0;
+        });
+        return loggingEventDTOs;
+    }
+
+    public List<LoggingEventDTO> getLoggingChannls(long guildId,DiscordLogging.LoggingTypes type){
+        List<LoggingEventDTO> loggingEventDTOs = new ArrayList<LoggingEventDTO>();
+
+        dbm.connect(connection -> {
+            PreparedStatement preparedStatement = connection.prepareStatement("""
+                    SELECT * FROM logging_channels WHERE guildId = ? AND loggingType = ?""");
+
+            preparedStatement.setLong(1, guildId);
+            preparedStatement.setString(2, type.name());
+
+            ResultSet resultSet = preparedStatement.executeQuery();
+
+            while (resultSet.next()) {
+                long channelId = resultSet.getLong(2);
+                String loggingTypeString = resultSet.getString(3);
+                DiscordLogging.LoggingTypes loggingTypes = DiscordLogging.LoggingTypes.valueOf(loggingTypeString);
+
+                loggingEventDTOs.add(new LoggingEventDTO(guildId, channelId, loggingTypes));
+            }
+            return 0;
+        });
+
+        return loggingEventDTOs;
+    }
+
+    public int addLoggingChannel(LoggingEventDTO lc) {
+        return dbm.connect(connection -> {
             PreparedStatement preparedStatement = connection.prepareStatement("""
                     INSERT INTO logging_channels 
                         (guildId, channelId, loggingType) VALUES (? ,?, ?)""");
 
-            preparedStatement.setInt(1,lc.getGuildId());
-            preparedStatement.setInt(2, lc.getChannelId());
-            preparedStatement.setString(3, lc.getLoggingType().toString());
+            preparedStatement.setLong(1, lc.guildId());
+            preparedStatement.setLong(2, lc.channelId());
+            preparedStatement.setString(3, lc.loggingType().name());
 
-            preparedStatement.execute();
+            return preparedStatement.executeUpdate();
+
+        });
+    }
+
+    public int removeLoggingChannel(LoggingEventDTO lc) {
+        return dbm.connect(connection -> {
+            PreparedStatement preparedStatement = connection.prepareStatement("""
+                    DELETE FROM logging_channels 
+                        WHERE guildId = ? 
+                        AND channelId = ? 
+                        AND loggingType = ?""");
+
+            preparedStatement.setLong(1, lc.guildId());
+            preparedStatement.setLong(2, lc.channelId());
+            preparedStatement.setString(3, lc.loggingType().name());
+
+            return preparedStatement.executeUpdate();
 
         });
     }

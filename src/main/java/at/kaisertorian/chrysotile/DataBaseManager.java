@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.util.Arrays;
 
 public class DataBaseManager {
     private static final String FOLDER_LOCATION = "data";
@@ -18,16 +17,21 @@ public class DataBaseManager {
 
     private final LoggingChannelsDAO loggingChannelsDAO = new LoggingChannelsDAO(this);
 
+    public LoggingChannelsDAO getLoggingChannelsDAO() {
+        return loggingChannelsDAO;
+    }
+
     public DataBaseManager(Chrysotile chrysotile) {
         this.chrysotile = chrysotile;
+//        loggingChannelsDAO.deleteTable();
         loggingChannelsDAO.createTable();
     }
 
     public interface SQLConsumer{
-        void accept(Connection connection) throws SQLException;
+        int accept(Connection connection) throws SQLException;
     }
 
-    public void connect(SQLConsumer consumer){
+    public int connect(SQLConsumer consumer){
         File dbFile = new File(FOLDER_LOCATION + "/" + DB_FILENAME);
         if (!dbFile.exists()){
             try {
@@ -39,7 +43,7 @@ public class DataBaseManager {
         }
 
         try (Connection connection = DriverManager.getConnection(URL + FOLDER_LOCATION + "/" + DB_FILENAME)) {
-            consumer.accept(connection);
+            return consumer.accept(connection);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }

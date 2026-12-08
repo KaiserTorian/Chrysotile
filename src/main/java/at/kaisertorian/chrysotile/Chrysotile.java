@@ -1,26 +1,21 @@
 package at.kaisertorian.chrysotile;
 
-import at.kaisertorian.chrysotile.programs.DiscordLogging;
-import at.kaisertorian.chrysotile.programs.LoggingChannel;
+import at.kaisertorian.chrysotile.commands.DiscordLogging;
+import at.kaisertorian.chrysotile.programs.LoggingEvents;
 import discord4j.core.DiscordClient;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.lifecycle.ReadyEvent;
-import discord4j.core.event.domain.message.MessageCreateEvent;
-import discord4j.core.object.entity.Message;
-import discord4j.core.object.entity.channel.MessageChannel;
 
 import java.io.IOException;
-import java.util.Arrays;
-import java.util.List;
 
 public class Chrysotile {
 
     private final DataBaseManager dataBaseManager;
-    private final DiscordLogging discordLogging;
     private final DiscordClient client;
     private final GatewayDiscordClient gateway;
+    private final Utils utils = new Utils(this);
 
-    DataBaseManager getDataBaseManager(){
+    public DataBaseManager getDataBaseManager(){
         return  dataBaseManager;
     }
 
@@ -32,6 +27,11 @@ public class Chrysotile {
         return gateway;
     }
 
+    public Utils getUtils() {
+        return utils;
+    }
+
+
     @SuppressWarnings("resource")
     public Chrysotile() throws IOException {
         String apiToken = new String(getClass().getResourceAsStream("/API_key.txt").readAllBytes());
@@ -42,9 +42,9 @@ public class Chrysotile {
             System.out.println("Connected as " + readyEvent.getSelf().getUsername());
         });
 
-
         this.dataBaseManager = new DataBaseManager(this);
-        this.discordLogging = new DiscordLogging(this);
+        new DiscordLogging(this);
+        new LoggingEvents(this);
 
         gateway.onDisconnect().block();
     }
@@ -53,4 +53,6 @@ public class Chrysotile {
     public static void main(String[] args) throws IOException {
         new Chrysotile();
     }
+
+
 }
