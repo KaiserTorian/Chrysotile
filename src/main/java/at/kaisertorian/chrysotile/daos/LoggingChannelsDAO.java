@@ -9,7 +9,7 @@ import java.sql.ResultSet;
 import java.util.ArrayList;
 import java.util.List;
 
-public class LoggingChannelsDAO {
+public class LoggingChannelsDAO implements DataAccessObject {
     private final DataBaseManager dbm;
 
     public LoggingChannelsDAO(DataBaseManager dbm) {
@@ -17,9 +17,9 @@ public class LoggingChannelsDAO {
     }
 
 
-    public int createTable() {
-        return dbm.connect(connection -> {
-            return connection.prepareStatement("""
+    public void createTable() {
+        dbm.connect(connection -> {
+            connection.prepareStatement("""
                     CREATE TABLE IF NOT EXISTS logging_channels(
                         guildId INTEGER NOT NULL ,
                         channelId INTEGER NOT NULL ,
@@ -30,9 +30,9 @@ public class LoggingChannelsDAO {
     }
 
 
-    public int deleteTable() {
-        return dbm.connect(connection -> {
-            return connection.prepareStatement("""
+    public void deleteTable() {
+        dbm.connect(connection -> {
+            connection.prepareStatement("""
                     DROP TABLE logging_channels""").executeUpdate();
         });
     }
@@ -56,7 +56,6 @@ public class LoggingChannelsDAO {
                 loggingEventDTOs.add(new LoggingEventDTO(guildId, channelId, loggingTypes));
 
             }
-            return 0;
         });
 
         return loggingEventDTOs;
@@ -80,7 +79,6 @@ public class LoggingChannelsDAO {
 
                 loggingEventDTOs.add(new LoggingEventDTO(guildId, channelId, loggingTypes));
             }
-            return 0;
         });
         return loggingEventDTOs;
     }
@@ -104,14 +102,13 @@ public class LoggingChannelsDAO {
 
                 loggingEventDTOs.add(new LoggingEventDTO(guildId, channelId, loggingTypes));
             }
-            return 0;
         });
 
         return loggingEventDTOs;
     }
 
-    public int addLoggingChannel(LoggingEventDTO lc) {
-        return dbm.connect(connection -> {
+    public void addLoggingChannel(LoggingEventDTO lc) {
+        dbm.connect(connection -> {
             PreparedStatement preparedStatement = connection.prepareStatement("""
                     INSERT INTO logging_channels 
                         (guildId, channelId, loggingType) VALUES (? ,?, ?)""");
@@ -120,13 +117,13 @@ public class LoggingChannelsDAO {
             preparedStatement.setLong(2, lc.channelId());
             preparedStatement.setString(3, lc.loggingType().name());
 
-            return preparedStatement.executeUpdate();
+            preparedStatement.executeUpdate();
 
         });
     }
 
-    public int removeLoggingChannel(LoggingEventDTO lc) {
-        return dbm.connect(connection -> {
+    public void removeLoggingChannel(LoggingEventDTO lc) {
+        dbm.connect(connection -> {
             PreparedStatement preparedStatement = connection.prepareStatement("""
                     DELETE FROM logging_channels 
                         WHERE guildId = ? 
@@ -137,7 +134,7 @@ public class LoggingChannelsDAO {
             preparedStatement.setLong(2, lc.channelId());
             preparedStatement.setString(3, lc.loggingType().name());
 
-            return preparedStatement.executeUpdate();
+            preparedStatement.executeUpdate();
 
         });
     }

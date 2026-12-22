@@ -54,7 +54,6 @@ public class LoggingEvents {
                 .addField("Account age:", accountCreationTime + " (" + accountAge + ")", false)
                 .build();
 
-
         Guild guild = messageCreateEvent.getGuild().block();
 
         if (guild == null) {
@@ -81,7 +80,7 @@ public class LoggingEvents {
         return Mono.empty();
     }
 
-
+//    FIXME: Only fires when the bot never went offline in between joining and leaving. DOTO: Some kind of member caching or force the bot to do that.
     private Publisher<?> onLeaveEvent(MemberLeaveEvent memberLeaveEvent) {
 
         Member member = memberLeaveEvent.getMember().orElse(null);
@@ -113,7 +112,6 @@ public class LoggingEvents {
                 }))
                 .map(role -> "<@&" + role.map(Role::getId).map(Snowflake::asString).block() + ">")
                 .collect(Collectors.joining(", "));
-
 
         EmbedCreateSpec embed = EmbedCreateSpec.builder()
                 .color(Color.RED)

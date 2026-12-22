@@ -27,10 +27,10 @@ public class DataBaseManager {
     }
 
     public interface SQLConsumer{
-        int accept(Connection connection) throws SQLException;
+        void accept(Connection connection) throws SQLException;
     }
 
-    public int connect(SQLConsumer consumer){
+    public void connect(SQLConsumer consumer){
         File dbFile = new File(FOLDER_LOCATION + "/" + DB_FILENAME);
         if (!dbFile.exists()){
             try {
@@ -43,7 +43,7 @@ public class DataBaseManager {
         }
 
         try (Connection connection = DriverManager.getConnection(URL + FOLDER_LOCATION + "/" + DB_FILENAME)) {
-            return consumer.accept(connection);
+            consumer.accept(connection);
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
