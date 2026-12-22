@@ -7,20 +7,23 @@ import discord4j.common.util.Snowflake;
 import discord4j.core.event.domain.guild.MemberJoinEvent;
 import discord4j.core.event.domain.guild.MemberLeaveEvent;
 import discord4j.core.event.domain.message.MessageCreateEvent;
+import discord4j.core.object.entity.Guild;
 import discord4j.core.object.entity.Member;
+import discord4j.core.object.entity.Role;
 import discord4j.core.object.entity.User;
 import discord4j.core.object.entity.channel.Channel;
 import discord4j.core.spec.EmbedCreateSpec;
-import discord4j.discordjson.json.ImmutableEmbedAuthorData;
-import discord4j.discordjson.json.UserData;
 import discord4j.rest.util.Color;
 import org.reactivestreams.Publisher;
-import reactor.core.Disposable;
+import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Mono;
 
+import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
-import java.util.PrimitiveIterator;
-import java.util.function.Function;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
 
 public class LoggingEvents {
 
@@ -35,7 +38,7 @@ public class LoggingEvents {
         chrysotile.getGateway().on(MemberLeaveEvent.class, this::onLeaveEvent).subscribe();
     }
 
-    private Publisher<?> debugEvent(MessageCreateEvent messageCreateEvent){
+    private Publisher<?> debugEvent(MessageCreateEvent messageCreateEvent) {
         if (messageCreateEvent.getMessage().getAuthor().isEmpty() ||
                 messageCreateEvent.getMessage().getAuthor().get().getId().equals(chrysotile.getGateway().getSelfId())) {
             return Mono.empty();
@@ -48,45 +51,85 @@ public class LoggingEvents {
         EmbedCreateSpec embed = EmbedCreateSpec.builder()
                 .color(Color.VIVID_VIOLET)
                 .title("DEBUG EMBED")
-                .addField("Account age:", accountCreationTime + " ("+ accountAge + ")", false)
+                .addField("Account age:", accountCreationTime + " (" + accountAge + ")", false)
                 .build();
 
-        sendEmbedToAllLoggingChannels(DiscordLogging.LoggingTypes.DEBUG,messageCreateEvent.getGuild().block().getId().asLong(),embed);
+
+        Guild guild = messageCreateEvent.getGuild().block();
+
+        if (guild == null) {
+            return Mono.empty();
+        }
+
+        sendEmbedToAllLoggingChannels(DiscordLogging.LoggingTypes.DEBUG, guild.getId().asLong(), embed);
         return Mono.empty();
     }
 
-    private Publisher<?> onJoinEvent(MemberJoinEvent memberJoinEvent){
+    private Publisher<?> onJoinEvent(MemberJoinEvent memberJoinEvent) {
 
         String accountAge = "<t:" + chrysotile.getUtils().getAccountAge(memberJoinEvent.getMember()) + ":R>";
         String accountCreationTime = "<t:" + chrysotile.getUtils().getAccountAge(memberJoinEvent.getMember()) + ":d>";
 
         EmbedCreateSpec embed = EmbedCreateSpec.builder()
                 .color(Color.GREEN)
-                .title("Title")
-                .thumbnail(memberJoinEvent.getMember().getAvatarUrl())
-                .addField("Account Age:", accountCreationTime + " ("+ accountAge + ")",false)
+                .title("User joined the server")
+                .author(memberJoinEvent.getMember().getDisplayName() + "joined the server", null, memberJoinEvent.getMember().getAvatarUrl())
+                .addField("Account Age:", accountCreationTime + " | " + accountAge, false)
                 .build();
 
         sendEmbedToAllLoggingChannels(DiscordLogging.LoggingTypes.JOIN, memberJoinEvent.getGuildId().asLong(), embed);
         return Mono.empty();
     }
 
+
     private Publisher<?> onLeaveEvent(MemberLeaveEvent memberLeaveEvent) {
+
+        Member member = memberLeaveEvent.getMember().orElse(null);
+        if (member == null) {
+            LoggerFactory.getLogger(getClass()).warn("No member in onLeaveEvent.");
+            return Mono.empty();
+        }
+
+        Instant instant = member.getJoinTime().orElse(null);
+        if (instant == null) {
+            LoggerFactory.getLogger(getClass()).warn("No Instant in onLeaveEvent.");
+            return Mono.empty();
+        }
+
+        Guild guid = memberLeaveEvent.getGuild().block();
+        if (guid == null) {
+            LoggerFactory.getLogger(getClass()).warn("No Guild in onLeaveEvent.");
+            return Mono.empty();
+        }
+
+        String memberSince = chrysotile.getUtils().formatDuration(instant.until(Instant.now()));
+        String joinTime = "<t:" + instant.getEpochSecond() + ":D>";
+
+        String rollList = member.getRoleIds().stream()
+                .map(guid::getRoleById)
+                .sorted(Comparator.comparingInt(role -> {
+                    Integer rolePos = role.flatMap(Role::getPosition).block();
+                    return -Objects.requireNonNullElse(rolePos, Integer.MAX_VALUE);
+                }))
+                .map(role -> "<@&" + role.map(Role::getId).map(Snowflake::asString).block() + ">")
+                .collect(Collectors.joining(", "));
+
 
         EmbedCreateSpec embed = EmbedCreateSpec.builder()
                 .color(Color.RED)
                 .title("User left the server")
-                .thumbnail(memberLeaveEvent.getUser().getAvatarUrl())
-                .addField("Member since:", "TODO: Time", false)
+                .author(member.getDisplayName() + "joined the server", null, member.getAvatarUrl())
+                .addField("Member since:", joinTime + " | " + memberSince, false)
+                .addField("Roles:", rollList, false)
                 .build();
 
-        sendEmbedToAllLoggingChannels(DiscordLogging.LoggingTypes.LEAVE,memberLeaveEvent.getGuildId().asLong(),embed);
+        sendEmbedToAllLoggingChannels(DiscordLogging.LoggingTypes.LEAVE, memberLeaveEvent.getGuildId().asLong(), embed);
         return Mono.empty();
     }
 
 
-    private void sendEmbedToAllLoggingChannels(DiscordLogging.LoggingTypes loggingType, Long guildId, EmbedCreateSpec embed){
-        List<LoggingEventDTO> loggingEvents = chrysotile.getDataBaseManager().getLoggingChannelsDAO().getLoggingChannls(guildId, loggingType);
+    private void sendEmbedToAllLoggingChannels(DiscordLogging.LoggingTypes loggingType, Long guildId, EmbedCreateSpec embed) {
+        List<LoggingEventDTO> loggingEvents = chrysotile.getDataBaseManager().getLoggingChannelsDAO().getLoggingChannels(guildId, loggingType);
 
         for (LoggingEventDTO loggingEvent : loggingEvents) {
             Channel channel = chrysotile.getGateway().getChannelById(Snowflake.of(loggingEvent.channelId())).block();

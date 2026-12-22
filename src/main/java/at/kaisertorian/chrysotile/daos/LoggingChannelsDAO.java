@@ -85,7 +85,7 @@ public class LoggingChannelsDAO {
         return loggingEventDTOs;
     }
 
-    public List<LoggingEventDTO> getLoggingChannls(long guildId,DiscordLogging.LoggingTypes type){
+    public List<LoggingEventDTO> getLoggingChannels(long guildId, DiscordLogging.LoggingTypes type){
         List<LoggingEventDTO> loggingEventDTOs = new ArrayList<LoggingEventDTO>();
 
         dbm.connect(connection -> {

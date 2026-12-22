@@ -5,15 +5,19 @@ import at.kaisertorian.chrysotile.programs.LoggingEvents;
 import discord4j.core.DiscordClient;
 import discord4j.core.GatewayDiscordClient;
 import discord4j.core.event.domain.lifecycle.ReadyEvent;
+import discord4j.gateway.intent.Intent;
+import discord4j.gateway.intent.IntentSet;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.io.InputStream;
 
 public class Chrysotile {
 
     private final DataBaseManager dataBaseManager;
     private final DiscordClient client;
     private final GatewayDiscordClient gateway;
-    private final Utils utils = new Utils(this);
+    private final Utils utils = new Utils();
 
     public DataBaseManager getDataBaseManager(){
         return  dataBaseManager;
@@ -34,15 +38,22 @@ public class Chrysotile {
 
     @SuppressWarnings("resource")
     public Chrysotile() throws IOException {
-        String apiToken = new String(getClass().getResourceAsStream("/API_key.txt").readAllBytes());
+        InputStream resourceAsStream = getClass().getResourceAsStream("/API_key.txt");
+        if (resourceAsStream == null){
+            throw new RuntimeException("APIKey missing");
+        }
+
+        String apiToken = new String(resourceAsStream.readAllBytes());
         this.client = DiscordClient.create(apiToken);
-        this.gateway = client.login().block();
+        this.gateway = client.gateway().setEnabledIntents(IntentSet.nonPrivileged().or(IntentSet.of(Intent.GUILD_MEMBERS))).login().block();
 
-        gateway.on(ReadyEvent.class).subscribe(readyEvent -> {
-            System.out.println("Connected as " + readyEvent.getSelf().getUsername());
-        });
+        if (gateway == null){
+            throw new RuntimeException("Could not connect to gateway.");
+        }
 
-        this.dataBaseManager = new DataBaseManager(this);
+        gateway.on(ReadyEvent.class).subscribe(readyEvent -> LoggerFactory.getLogger(getClass()).info("Connected as {}", readyEvent.getSelf().getUsername()));
+
+        this.dataBaseManager = new DataBaseManager();
         new DiscordLogging(this);
         new LoggingEvents(this);
 
@@ -50,7 +61,7 @@ public class Chrysotile {
     }
 
 
-    public static void main(String[] args) throws IOException {
+    static void main() throws IOException {
         new Chrysotile();
     }
 

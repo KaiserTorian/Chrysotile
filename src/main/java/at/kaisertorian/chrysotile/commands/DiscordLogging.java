@@ -14,6 +14,7 @@ import discord4j.discordjson.json.ApplicationCommandOptionData;
 import discord4j.discordjson.json.ApplicationCommandRequest;
 import discord4j.discordjson.json.ImmutableApplicationCommandOptionData;
 import discord4j.rest.util.Color;
+import org.slf4j.LoggerFactory;
 import reactor.core.publisher.Mono;
 
 import java.util.List;
@@ -51,7 +52,7 @@ public class DiscordLogging {
                                 .required(true)
                                 .build())
 
-                        .addOption(addLoggigTypesAsChoice()
+                        .addOption(addLoggingTypesAsChoice()
                                 .name("event")
                                 .description("Logging events.")
                                 .type(ApplicationCommandOption.Type.STRING.getValue())
@@ -69,7 +70,7 @@ public class DiscordLogging {
                                 .type(ApplicationCommandOption.Type.CHANNEL.getValue())
                                 .required(true)
                                 .build())
-                        .addOption(addLoggigTypesAsChoice()
+                        .addOption(addLoggingTypesAsChoice()
                                 .name("event")
                                 .description("Logging events.")
                                 .type(ApplicationCommandOption.Type.STRING.getValue())
@@ -91,9 +92,13 @@ public class DiscordLogging {
                 .build();
 
 
-
+        Long appId = chrysotile.getClient().getApplicationId().block();
+        if (appId == null){
+            LoggerFactory.getLogger(getClass()).warn("ApplicationId missing, could not add slash commands.");
+            return;
+        }
         chrysotile.getClient().getApplicationService()
-                .createGuildApplicationCommand(chrysotile.getClient().getApplicationId().block(),1002206629606981714L,loggingCommand).subscribe();
+                .createGuildApplicationCommand(appId,1002206629606981714L,loggingCommand).subscribe();
 
         chrysotile.getGateway().on(ChatInputInteractionEvent.class, event -> {
 
@@ -103,16 +108,12 @@ public class DiscordLogging {
             String subCommandName = event.getOptions().stream().toList().getFirst().getName();
 
 
-            switch (subCommandName){
-                case "add":
-                    return loggingAdd(event);
-                case "remove":
-                    return  loggingRemove(event);
-                case "list":
-                    return loggingList(event);
-                default:
-                    return Mono.empty();
-            }
+            return switch (subCommandName) {
+                case "add" -> loggingAdd(event);
+                case "remove" -> loggingRemove(event);
+                case "list" -> loggingList(event);
+                default -> Mono.empty();
+            };
 
         }).subscribe();
     }
@@ -127,7 +128,7 @@ public class DiscordLogging {
                 .map(ApplicationCommandInteractionOptionValue::asString)
                 .orElseThrow(() -> new IllegalArgumentException("Missing event"));
 
-            LoggingTypes loggingType = null;
+            LoggingTypes loggingType;
             try {
                 loggingType = LoggingTypes.valueOf(eventValue);
             } catch (IllegalArgumentException e) {
@@ -143,9 +144,6 @@ public class DiscordLogging {
                 .flatMap(channel -> {
                     Optional<Snowflake> guildId = event.getInteraction().getGuildId();
 
-                    if (channel == null){
-                        return event.reply().withEmbeds(chrysotile.getUtils().commandsEmbed(false,"Channel not found."));
-                    }
                     if (channel.getType() != Channel.Type.GUILD_TEXT){
                         return event.reply().withEmbeds(chrysotile.getUtils().commandsEmbed(false,"Channel needs to be a text channel."));
                     }
@@ -170,7 +168,7 @@ public class DiscordLogging {
                 .map(ApplicationCommandInteractionOptionValue::asString)
                 .orElse("*");
 
-        LoggingTypes loggingType = null;
+        LoggingTypes loggingType;
         try {
             loggingType = LoggingTypes.valueOf(eventValue);
         } catch (IllegalArgumentException e) {
@@ -186,9 +184,6 @@ public class DiscordLogging {
                 .flatMap(channel -> {
                     Optional<Snowflake> guildId = event.getInteraction().getGuildId();
 
-                    if (channel == null){
-                        return event.reply().withEmbeds(chrysotile.getUtils().commandsEmbed(false,"Channel not found."));
-                    }
                     if (channel.getType() != Channel.Type.GUILD_TEXT){
                         return event.reply().withEmbeds(chrysotile.getUtils().commandsEmbed(false,"Channel needs to be a text channel."));
                     }
@@ -216,9 +211,6 @@ public class DiscordLogging {
                 .flatMap(channel -> {
                     Optional<Snowflake> guildId = event.getInteraction().getGuildId();
 
-                    if (channel == null){
-                        return event.reply().withEmbeds(chrysotile.getUtils().commandsEmbed(false,"Channel not found."));
-                    }
                     if (channel.getType() != Channel.Type.GUILD_TEXT){
                         return event.reply().withEmbeds(chrysotile.getUtils().commandsEmbed(false,"Channel needs to be a text channel."));
                     }
@@ -256,7 +248,7 @@ public class DiscordLogging {
                 });
     }
 
-    private ImmutableApplicationCommandOptionData.Builder addLoggigTypesAsChoice(){
+    private ImmutableApplicationCommandOptionData.Builder addLoggingTypesAsChoice(){
         ImmutableApplicationCommandOptionData.Builder builder = ApplicationCommandOptionData.builder();
 
         for (LoggingTypes lt: LoggingTypes.values()){

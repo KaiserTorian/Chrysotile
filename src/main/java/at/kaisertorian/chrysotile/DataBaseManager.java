@@ -1,6 +1,8 @@
 package at.kaisertorian.chrysotile;
 
 import at.kaisertorian.chrysotile.daos.LoggingChannelsDAO;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
@@ -12,8 +14,7 @@ public class DataBaseManager {
     private static final String FOLDER_LOCATION = "data";
     private static final String DB_FILENAME = "chrysotile.db";
     private static final String URL = "jdbc:sqlite:";
-
-    private final Chrysotile chrysotile;
+    private static final Logger log = LoggerFactory.getLogger(DataBaseManager.class);
 
     private final LoggingChannelsDAO loggingChannelsDAO = new LoggingChannelsDAO(this);
 
@@ -21,9 +22,7 @@ public class DataBaseManager {
         return loggingChannelsDAO;
     }
 
-    public DataBaseManager(Chrysotile chrysotile) {
-        this.chrysotile = chrysotile;
-//        loggingChannelsDAO.deleteTable();
+    public DataBaseManager() {
         loggingChannelsDAO.createTable();
     }
 
@@ -35,10 +34,11 @@ public class DataBaseManager {
         File dbFile = new File(FOLDER_LOCATION + "/" + DB_FILENAME);
         if (!dbFile.exists()){
             try {
-                dbFile.getParentFile().mkdirs();
-                dbFile.createNewFile();
+                if (!dbFile.getParentFile().mkdirs() || !dbFile.createNewFile()) {
+                    log.warn("Database could not be created.");
+                }
             } catch (IOException e){
-                System.err.println(e);
+                log.error("e: ", e);
             }
         }
 
