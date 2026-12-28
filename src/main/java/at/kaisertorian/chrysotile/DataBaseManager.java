@@ -1,6 +1,8 @@
 package at.kaisertorian.chrysotile;
 
+import at.kaisertorian.chrysotile.daos.GuildMemberDAO;
 import at.kaisertorian.chrysotile.daos.LoggingChannelsDAO;
+import at.kaisertorian.chrysotile.dto.GuildMemberDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -17,13 +19,19 @@ public class DataBaseManager {
     private static final Logger log = LoggerFactory.getLogger(DataBaseManager.class);
 
     private final LoggingChannelsDAO loggingChannelsDAO = new LoggingChannelsDAO(this);
+    private final GuildMemberDAO guildMemberDAO = new GuildMemberDAO(this);
 
     public LoggingChannelsDAO getLoggingChannelsDAO() {
         return loggingChannelsDAO;
     }
 
+    public GuildMemberDAO getGuildMemberDAO() {
+        return guildMemberDAO;
+    }
+
     public DataBaseManager() {
         loggingChannelsDAO.createTable();
+        guildMemberDAO.createTable();
     }
 
     public interface SQLConsumer{

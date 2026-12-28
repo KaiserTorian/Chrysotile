@@ -110,7 +110,7 @@ public class LoggingChannelsDAO implements DataAccessObject {
     public void addLoggingChannel(LoggingEventDTO lc) {
         dbm.connect(connection -> {
             PreparedStatement preparedStatement = connection.prepareStatement("""
-                    INSERT INTO logging_channels 
+                    INSERT INTO logging_channels\s
                         (guildId, channelId, loggingType) VALUES (? ,?, ?)""");
 
             preparedStatement.setLong(1, lc.guildId());

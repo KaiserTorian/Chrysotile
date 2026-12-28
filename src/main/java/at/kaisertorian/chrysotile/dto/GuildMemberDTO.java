@@ -1,6 +1,7 @@
 package at.kaisertorian.chrysotile.dto;
 
 import discord4j.common.util.Snowflake;
+import org.jspecify.annotations.Nullable;
 
 import java.time.Instant;
 
@@ -8,7 +9,16 @@ public class GuildMemberDTO{
 
     private Snowflake guildId;
     private Snowflake userId;
-    private Instant JoinDate;
+    private Instant joinDate;
+    private Snowflake inviteLink;
+
+    public Snowflake getInviteLink() {
+        return inviteLink;
+    }
+
+    public void setInviteLink(Snowflake inviteLink) {
+        this.inviteLink = inviteLink;
+    }
 
     public Snowflake getGuildId() {
         return guildId;
@@ -26,11 +36,12 @@ public class GuildMemberDTO{
         this.userId = userId;
     }
 
+    @Nullable
     public Instant getJoinDate() {
-        return JoinDate;
+        return joinDate;
     }
 
     public void setJoinDate(Instant joinDate) {
-        JoinDate = joinDate;
+        this.joinDate = joinDate;
     }
 }

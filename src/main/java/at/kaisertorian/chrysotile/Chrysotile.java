@@ -1,6 +1,8 @@
 package at.kaisertorian.chrysotile;
 
+import at.kaisertorian.chrysotile.commands.DebugCommands;
 import at.kaisertorian.chrysotile.commands.DiscordLogging;
+import at.kaisertorian.chrysotile.daos.GuildMemberDAO;
 import at.kaisertorian.chrysotile.programs.LoggingEvents;
 import discord4j.core.DiscordClient;
 import discord4j.core.GatewayDiscordClient;
@@ -14,13 +16,19 @@ import java.io.InputStream;
 
 public class Chrysotile {
 
-    private final DataBaseManager dataBaseManager;
     private final DiscordClient client;
     private final GatewayDiscordClient gateway;
     private final Utils utils = new Utils();
 
+    private final DataBaseManager dataBaseManager;
+    private final GuildMemberManager guildMemberManager;
+
     public DataBaseManager getDataBaseManager(){
-        return  dataBaseManager;
+        return dataBaseManager;
+    }
+
+    public GuildMemberManager getGuildMemberManager() {
+        return guildMemberManager;
     }
 
     public DiscordClient getClient() {
@@ -51,11 +59,16 @@ public class Chrysotile {
             throw new RuntimeException("Could not connect to gateway.");
         }
 
-        gateway.on(ReadyEvent.class).subscribe(readyEvent -> LoggerFactory.getLogger(getClass()).info("Connected as {}", readyEvent.getSelf().getUsername()));
+        gateway.on(ReadyEvent.class).subscribe(readyEvent -> {
+            LoggerFactory.getLogger(getClass()).info("Connected as {}", readyEvent.getSelf().getUsername());
+        });
 
         this.dataBaseManager = new DataBaseManager();
+        this.guildMemberManager = new GuildMemberManager(this);
+
         new DiscordLogging(this);
         new LoggingEvents(this);
+        new DebugCommands(this);
 
         gateway.onDisconnect().block();
     }
